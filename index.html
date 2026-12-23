@@ -500,9 +500,9 @@
                 <div className="text-sm font-bold text-slate-700">{id === 'living' ? '⌂' : '▦'} {ROOM_NAMES[id]}</div>
                 <div className="relative h-[101px] flex items-center justify-center shrink-0 mt-1">
                     <div aria-hidden="true" className="absolute w-[112px] h-[82px] rounded-full blur-[20px]" style={{backgroundColor:HALO_COLOR[result.status]}}></div>
-                    <div className="relative text-[40px] font-medium tracking-tight">{hasReading ? `${Number(room.t).toFixed(1)}°` : '--'}</div>
+                    <div className="relative flex flex-col items-center"><span className="text-[10px] font-semibold text-slate-500 tracking-wide">露點 D</span><div className="text-[40px] leading-tight font-medium tracking-tight">{result.inDP != null ? `${Number(result.inDP).toFixed(1)}°` : '--'}</div></div>
                 </div>
-                <div className="text-center text-[11px] text-slate-500 mb-3">濕度 {hasReading ? room.h : '--'}% <span className="mx-1 text-stone-300">·</span> 露點 {result.inDP ?? '--'}°</div>
+                <div className="text-center text-[11px] text-slate-500 mb-3">溫度 {hasReading ? Number(room.t).toFixed(1) : '--'}° <span className="mx-1 text-stone-300">·</span> 濕度 {hasReading ? room.h : '--'}%</div>
                 <div className={`w-full text-center text-xs font-bold rounded-lg px-1 py-1 ${STATUS_STYLE[result.status]}`}>{result.label}</div>
                 <div className="text-[10px] text-slate-500 leading-4 text-center mt-1.5 line-clamp-2">{result.reason}</div>
             </button>;
@@ -517,6 +517,23 @@
                 next[other] = {...rooms[other], t: draft.t, h: draft.h, updatedAt: now};
             });
             return next;
+        }
+        function stepRoomValue(value, direction, step, fallback, min, max) {
+            const current = String(value).trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : fallback;
+            return Math.min(max, Math.max(min, Math.round((current + direction * step) * 10) / 10)).toFixed(step < 1 ? 1 : 0);
+        }
+        function ReadingStepper({ label, unit, value, onChange, step, fallback, min, max }) {
+            const adjust = direction => onChange(stepRoomValue(value,direction,step,fallback,min,max));
+            return <div className="min-w-0">
+                <label className="text-xs font-bold text-slate-500 block">{label} {unit}</label>
+                <div className="mt-1 flex bg-slate-50 rounded-xl overflow-hidden border border-slate-200">
+                    <input aria-label={label} type="number" step={step} min={min} max={max} value={value} onChange={e=>onChange(e.target.value)} className="min-w-0 flex-1 text-2xl text-slate-800 bg-transparent px-2 py-3 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"/>
+                    <div className="flex flex-col shrink-0 border-l border-slate-200">
+                        <button type="button" aria-label={label+'增加'} onClick={()=>adjust(1)} className="w-11 h-9 text-slate-600 text-sm font-bold hover:bg-slate-200 active:bg-slate-300">▲</button>
+                        <button type="button" aria-label={label+'減少'} onClick={()=>adjust(-1)} className="w-11 h-9 border-t border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-200 active:bg-slate-300">▼</button>
+                    </div>
+                </div>
+            </div>;
         }
         function RoomEditor({ id, initial, result, onSave, onClose, outdoor, algo }) {
             const [draft, setDraft] = useState(() => initial.t === '' && initial.h === '' ? {...initial, t: '26', h: '70'} : {...initial});
@@ -536,7 +553,7 @@
             return <div className="fixed inset-0 z-20 bg-slate-900/40 flex items-end sm:items-center justify-center" onMouseDown={e => {if(e.target===e.currentTarget)onClose()}}>
                 <div role="dialog" aria-modal="true" aria-label={`${ROOM_NAMES[id]}設定`} className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto shadow-xl space-y-4">
                     <div className="flex justify-between items-center"><h2 className="font-black text-lg">{ROOM_NAMES[id]} · 上次讀數</h2><button aria-label="關閉" onClick={onClose}>✕</button></div>
-                    <div className="grid grid-cols-2 gap-3"><label className="text-xs font-bold text-slate-500">溫度 °C<input type="number" step="0.1" value={draft.t} onChange={e=>setDraft({...draft,t:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label><label className="text-xs font-bold text-slate-500">相對濕度 %<input type="number" step="1" value={draft.h} onChange={e=>setDraft({...draft,h:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label></div>
+                    <div className="grid grid-cols-2 gap-3"><ReadingStepper label="溫度" unit="°C" value={draft.t} step={0.1} fallback={26} min={-49.9} max={59.9} onChange={t=>setDraft(prev=>({...prev,t}))}/><ReadingStepper label="相對濕度" unit="%" value={draft.h} step={1} fallback={70} min={1} max={100} onChange={h=>setDraft(prev=>({...prev,h}))}/></div>
                     <p className="text-xs text-slate-500">更新溫度或濕度後儲存，將同步此 T/H 至三個房間；各房除濕與強濕源設定仍獨立。</p>
                     {algo !== 'dk' && <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.noMoisture} onChange={e=>setDraft({...draft,noMoisture:e.target.checked})}/> 無強濕源（無曬衣、烹飪）</label>}
                     <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.dehumidifying} onChange={e=>setDraft({...draft,dehumidifying:e.target.checked})}/> 除濕中 · 關窗並關閉房門</label>
