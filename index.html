@@ -507,6 +507,17 @@
                 <div className="text-[10px] text-slate-500 leading-4 text-center mt-1.5 line-clamp-2">{result.reason}</div>
             </button>;
         }
+        // A new or revised temperature/humidity reading is shared; room-specific options are not.
+        function saveRoomReading(rooms, id, draft, now) {
+            const previous = rooms[id];
+            const changed = !validReading(previous.t, previous.h) ||
+                Number(previous.t) !== Number(draft.t) || Number(previous.h) !== Number(draft.h);
+            const next = {...rooms, [id]: {...draft, updatedAt: changed ? now : previous.updatedAt}};
+            if (changed) ROOM_IDS.filter(other => other !== id).forEach(other => {
+                next[other] = {...rooms[other], t: draft.t, h: draft.h, updatedAt: now};
+            });
+            return next;
+        }
         function RoomEditor({ id, initial, result, onSave, onClose, outdoor, algo }) {
             const [draft, setDraft] = useState(() => initial.t === '' && initial.h === '' ? {...initial, t: '26', h: '70'} : {...initial});
             const preview = evaluateRoom(algo,outdoor,draft);
@@ -526,6 +537,7 @@
                 <div role="dialog" aria-modal="true" aria-label={`${ROOM_NAMES[id]}設定`} className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto shadow-xl space-y-4">
                     <div className="flex justify-between items-center"><h2 className="font-black text-lg">{ROOM_NAMES[id]} · 上次讀數</h2><button aria-label="關閉" onClick={onClose}>✕</button></div>
                     <div className="grid grid-cols-2 gap-3"><label className="text-xs font-bold text-slate-500">溫度 °C<input type="number" step="0.1" value={draft.t} onChange={e=>setDraft({...draft,t:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label><label className="text-xs font-bold text-slate-500">相對濕度 %<input type="number" step="1" value={draft.h} onChange={e=>setDraft({...draft,h:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label></div>
+                    <p className="text-xs text-slate-500">更新溫度或濕度後儲存，將同步此 T/H 至三個房間；各房除濕與強濕源設定仍獨立。</p>
                     {algo !== 'dk' && <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.noMoisture} onChange={e=>setDraft({...draft,noMoisture:e.target.checked})}/> 無強濕源（無曬衣、烹飪）</label>}
                     <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.dehumidifying} onChange={e=>setDraft({...draft,dehumidifying:e.target.checked})}/> 除濕中 · 關窗並關閉房門</label>
                     <section className="bg-slate-50 rounded-2xl p-3 text-xs space-y-2" aria-label="判斷依據">
@@ -565,7 +577,7 @@
                         {[['open','建議開窗','text-emerald-700'],['close','建議關窗','text-orange-700'],['alarm','反潮警報','text-red-700'],['caution','謹慎開窗','text-amber-700'],['dehumidifying','除濕中','text-blue-700'],['missing','尚未輸入','text-slate-500']].map(([key,label,color])=><div key={key} className="flex justify-between items-center border-b border-stone-100 py-0.5"><span className={color}>{label}</span><strong className={`text-base ${color}`}>{counts[key]}</strong></div>)}
                     </div></section>
                 </main><footer className="text-[10px] text-slate-400 text-center">天氣資料：CWA · 室內數值非即時測量</footer>
-            </div>{editing && <RoomEditor key={editing} id={editing} initial={rooms[editing]} result={results[editing]} outdoor={outdoor} algo={tab} onClose={()=>setEditing(null)} onSave={draft=>{setRooms(prev=>({...prev,[editing]:{...draft,updatedAt:Date.now()}}));setEditing(null)}}/>}</div>;
+            </div>{editing && <RoomEditor key={editing} id={editing} initial={rooms[editing]} result={results[editing]} outdoor={outdoor} algo={tab} onClose={()=>setEditing(null)} onSave={draft=>{setRooms(prev=>saveRoomReading(prev,editing,draft,Date.now()));setEditing(null)}}/>}</div>;
         }
 
         const root = ReactDOM.createRoot(document.getElementById('root'));
