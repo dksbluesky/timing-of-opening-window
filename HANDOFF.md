@@ -39,3 +39,8 @@ Next step: compare the screenshot with the reference once available and refine a
 - Replaced `mobile-dashboard.png` with one actual 390×844 Chromium screenshot using the same sample rooms and outdoor values.
 - Focused Chromium check: strict recommendations remained 客廳 建議關窗 / 主臥 建議開窗 / 次臥 關窗・除濕中; automatic CWA weather rendered before manual sample entry; invalid RH 120% still disabled Save; no page errors or horizontal overflow. Grid bottom: 731px.
 - The named reference screenshot was still not accessible in the provided attachments or workspace, so exact pixel comparison remains pending. No merge or deployment has been made.
+
+## Empty-room editor defaults
+
+- For a room with no saved temperature or RH, the editor draft now starts at the original app's 26°C and 70% RH. The dashboard and localStorage remain empty until Save. Rooms with saved readings open with their last saved values. No formulas changed.
+- Chromium check at 390px: empty room showed 尚未輸入; editor opened at 26/70; Cancel kept the dashboard empty; Save applied a reading; 25/65 saved in the editor reopened as 25/65 after reload. No page errors.

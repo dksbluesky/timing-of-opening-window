@@ -508,7 +508,7 @@
             </button>;
         }
         function RoomEditor({ id, initial, result, onSave, onClose, outdoor, algo }) {
-            const [draft, setDraft] = useState({...initial});
+            const [draft, setDraft] = useState(() => initial.t === '' && initial.h === '' ? {...initial, t: '26', h: '70'} : {...initial});
             const preview = evaluateRoom(algo,outdoor,draft);
             return <div className="fixed inset-0 z-20 bg-slate-900/40 flex items-end sm:items-center justify-center" onMouseDown={e => {if(e.target===e.currentTarget)onClose()}}>
                 <div role="dialog" aria-modal="true" aria-label={`${ROOM_NAMES[id]}設定`} className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto shadow-xl space-y-4">
