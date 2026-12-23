@@ -154,8 +154,8 @@
             </section>;
         }
 
-        const ROOM_IDS = ['living', 'master', 'second'];
-        const ROOM_NAMES = { living: '客廳', master: '主臥', second: '次臥' };
+        const ROOM_IDS = ['living', 'master', 'second', 'study'];
+        const ROOM_NAMES = { living: '客廳', master: '主臥', second: '次臥', study: '書房' };
         const EMPTY_ROOM = { t: '', h: '', noMoisture: true, dehumidifying: false, updatedAt: null };
         const STORAGE_KEY = 'opening-window-rooms-v1';
         const validReading = (t,h) => t != null && h != null && String(t).trim() !== '' && String(h).trim() !== '' && Number.isFinite(Number(t)) && Number.isFinite(Number(h)) && Number(t) > -50 && Number(t) < 60 && Number(h) > 0 && Number(h) <= 100;
@@ -557,7 +557,7 @@
                 <div role="dialog" aria-modal="true" aria-label={`${ROOM_NAMES[id]}設定`} className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto shadow-xl space-y-4">
                     <div className="flex justify-between items-center"><h2 className="font-black text-lg">{ROOM_NAMES[id]} · 上次讀數</h2><button aria-label="關閉" onClick={onClose}>✕</button></div>
                     <div className="grid grid-cols-2 gap-3"><ReadingStepper label="溫度" unit="°C" value={draft.t} step={0.1} fallback={26} min={-49.9} max={59.9} onChange={t=>setDraft(prev=>({...prev,t}))}/><ReadingStepper label="相對濕度" unit="%" value={draft.h} step={1} fallback={70} min={1} max={100} onChange={h=>setDraft(prev=>({...prev,h}))}/></div>
-                    <p className="text-xs text-slate-500">全屋無讀數時，首次儲存同步三房。之後只更新本房間，三種判斷模式共用本房讀數。</p>
+                    <p className="text-xs text-slate-500">全屋無讀數時，首次儲存同步四房。之後只更新本房間，三種判斷模式共用本房讀數。</p>
                     {algo !== 'dk' && <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.noMoisture} onChange={e=>setDraft({...draft,noMoisture:e.target.checked})}/> 無強濕源（無曬衣、烹飪）</label>}
                     <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.dehumidifying} onChange={e=>setDraft({...draft,dehumidifying:e.target.checked})}/> 除濕中 · 關窗並關閉房門</label>
                     <section className="bg-slate-50 rounded-2xl p-3 text-xs space-y-2" aria-label="判斷依據">
@@ -593,7 +593,7 @@
                 <OutdoorPanel outdoor={outdoor}/>
                 <nav aria-label="判斷模式" className="grid grid-cols-3 bg-stone-200 rounded-xl p-1">{tabs.map(t=><button key={t.id} onClick={()=>setTab(t.id)} className={`py-2 text-xs font-bold rounded-xl ${tab===t.id?'bg-white text-slate-800 shadow-sm':'text-slate-500'}`}>{t.label}</button>)}</nav>
                 <main className="grid grid-cols-2 gap-3">{ROOM_IDS.map(id=><RoomCard key={id} id={id} room={rooms[id]} result={results[id]} onClick={()=>setEditing(id)}/>)}
-                    <section className="bg-white rounded-[22px] shadow-sm px-3 py-3 h-[239px]" aria-label="全屋狀態"><h2 className="text-sm font-bold">◫ 全屋狀態</h2><div className="mt-2 space-y-0.5 text-[11px]">
+                    <section className="col-span-2 bg-white rounded-[22px] shadow-sm px-3 py-3" aria-label="全屋狀態"><h2 className="text-sm font-bold">◫ 全屋狀態</h2><div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 text-[11px]">
                         {[['open','建議開窗','text-emerald-700'],['close','建議關窗','text-orange-700'],['alarm','反潮警報','text-red-700'],['caution','謹慎開窗','text-amber-700'],['dehumidifying','除濕中','text-blue-700'],['missing','尚未輸入','text-slate-500']].map(([key,label,color])=><div key={key} className="flex justify-between items-center border-b border-stone-100 py-0.5"><span className={color}>{label}</span><strong className={`text-base ${color}`}>{counts[key]}</strong></div>)}
                     </div></section>
                 </main><footer className="text-[10px] text-slate-400 text-center">天氣資料：CWA · 室內數值非即時測量</footer>
