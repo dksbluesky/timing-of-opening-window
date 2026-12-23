@@ -130,70 +130,56 @@
             return { city, setCity, dist, setDist, isManual, setIsManual, manualOut, setManualOut, apiData, fetchCWA, outT, outH };
         }
 
-        // ─── Shared outdoor panel ───────────────────────────────────────────────
+        // Shared weather controls and reading.
         function OutdoorPanel({ outdoor }) {
-            const { city, setCity, dist, setDist, isManual, setIsManual, manualOut, setManualOut, apiData, outT, outH } = outdoor;
-            const outDP = useMemo(() => calculateDP(outT, outH), [outT, outH]);
+            const { city, setCity, dist, setDist, isManual, setIsManual, manualOut, setManualOut, apiData, outT, outH, fetchCWA } = outdoor;
+            const [details, setDetails] = useState(false);
+            const dp = calculateDP(outT, outH);
+            return <section className="bg-white rounded-3xl shadow-sm p-4 space-y-2" aria-label="室外天氣">
+                <div className="flex items-center justify-between gap-2"><div className="text-sm font-bold text-slate-600">⌖ {city}{dist} · 室外</div><button className="text-xs text-blue-600 font-bold" onClick={() => setDetails(!details)}>{details ? '收起' : '地點與設定'}</button></div>
+                <div className="flex items-end gap-4"><div className="text-4xl font-black tracking-tight">{outT == null || !Number.isFinite(outT) ? '--' : outT}°</div><div className="text-xs text-slate-500 pb-1">濕度 {outH ?? '--'}%<br/>露點 {dp ?? '--'}°</div></div>
+                {apiData.loading && !isManual && <p className="text-xs text-slate-500">更新天氣中…</p>}
+                {apiData.error && !isManual && <p className="text-xs text-red-600">{apiData.error}</p>}
+                {details && <div className="pt-2 border-t space-y-2 text-xs">
+                    <div className="flex gap-2"><button className={`px-3 py-2 rounded-xl ${!isManual ? 'bg-blue-100 text-blue-700' : 'bg-slate-100'}`} onClick={() => setIsManual(false)}>自動天氣</button><button className={`px-3 py-2 rounded-xl ${isManual ? 'bg-blue-100 text-blue-700' : 'bg-slate-100'}`} onClick={() => setIsManual(true)}>手動參考</button>{!isManual && <button onClick={fetchCWA} className="ml-auto text-blue-600">更新</button>}</div>
+                    {isManual ? <div className="flex gap-2"><label>室外溫度 <input aria-label="室外溫度" type="number" step="0.1" className="w-20 border rounded p-1" value={manualOut.t} onChange={e => setManualOut({...manualOut,t:e.target.value})}/></label><label>濕度 <input aria-label="室外濕度" type="number" className="w-16 border rounded p-1" value={manualOut.h} onChange={e => setManualOut({...manualOut,h:e.target.value})}/></label></div> : <div className="flex gap-2"><select aria-label="縣市" className="min-w-0 flex-1 border rounded p-2" value={city} onChange={e => {setCity(e.target.value);setDist(TAIWAN_DATA[e.target.value][0])}}>{Object.keys(TAIWAN_DATA).map(c => <option key={c}>{c}</option>)}</select><select aria-label="鄉鎮區" className="min-w-0 flex-1 border rounded p-2" value={dist} onChange={e => setDist(e.target.value)}>{TAIWAN_DATA[city]?.map(d => <option key={d}>{d}</option>)}</select></div>}
+                    {!isManual && apiData.station && <p className="text-slate-500">測站：{apiData.station} · {apiData.stationType}</p>}
+                </div>}
+            </section>;
+        }
 
-            return (
-                <section className="space-y-4">
-                    <div className="flex justify-between items-center bg-blue-50/50 p-2 rounded-2xl border border-blue-100">
-                        <div className="flex items-center gap-2 pl-2">
-                            <Icon name="MapPin" className="text-blue-500" />
-                            <span className="font-bold text-sm text-slate-700">室外環境</span>
-                        </div>
-                        <div className="flex bg-slate-200 rounded-xl p-1">
-                            <button onClick={() => setIsManual(false)} className={`px-4 py-1.5 text-xs rounded-lg transition-all ${!isManual ? 'bg-white shadow font-bold text-blue-600' : 'text-slate-500'}`}>API</button>
-                            <button onClick={() => setIsManual(true)} className={`px-4 py-1.5 text-xs rounded-lg transition-all ${isManual ? 'bg-white shadow font-bold text-blue-600' : 'text-slate-500'}`}>手動</button>
-                        </div>
-                    </div>
-
-                    {!isManual ? (
-                        <div className="space-y-3">
-                            <div className="grid grid-cols-2 gap-2">
-                                <select value={city} onChange={e => { setCity(e.target.value); setDist(TAIWAN_DATA[e.target.value][0]); }} className="p-3 border rounded-xl font-bold bg-slate-50 outline-none focus:ring-2 focus:ring-blue-300">
-                                    {Object.keys(TAIWAN_DATA).map(c => <option key={c} value={c}>{c}</option>)}
-                                </select>
-                                <select value={dist} onChange={e => setDist(e.target.value)} className="p-3 border rounded-xl font-bold bg-slate-50 outline-none focus:ring-2 focus:ring-blue-300">
-                                    {TAIWAN_DATA[city]?.map(d => <option key={d} value={d}>{d}</option>)}
-                                </select>
-                            </div>
-                            {!apiData.loading && !apiData.error && apiData.station && (
-                                <div className="flex justify-center items-center gap-2 text-xs font-bold text-slate-500">
-                                    測站: {apiData.station}
-                                    <span className={`px-2 py-0.5 rounded-full text-[10px] ${apiData.stationType === '局屬站' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>{apiData.stationType}</span>
-                                </div>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="bg-blue-50 p-4 rounded-[1.5rem] border border-blue-100 space-y-4">
-                            <div className="flex items-center gap-1 text-xs text-blue-500 mb-2 font-bold justify-center">
-                                <Icon name="Settings2" className="w-4 h-4" /> 手動輸入參考數值
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-white p-2 rounded-xl border border-blue-100 text-center shadow-sm">
-                                    <div className="text-[9px] font-black text-blue-400 uppercase mb-1">溫度 °C</div>
-                                    <input type="number" step="0.1" value={manualOut.t} onFocus={e => e.target.select()} onChange={e => setManualOut({ ...manualOut, t: e.target.value })} className="w-full text-center text-lg font-black bg-transparent outline-none text-slate-700" />
-                                    <input type="range" min="0" max="40" step="0.1" value={parseFloat(manualOut.t) || 24} onChange={e => setManualOut({ ...manualOut, t: e.target.value })} className="w-full h-1 mt-2 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-blue-500" />
-                                </div>
-                                <div className="bg-white p-2 rounded-xl border border-blue-100 text-center shadow-sm">
-                                    <div className="text-[9px] font-black text-blue-400 uppercase mb-1">濕度 %</div>
-                                    <input type="number" step="1" value={manualOut.h} onFocus={e => e.target.select()} onChange={e => setManualOut({ ...manualOut, h: e.target.value })} className="w-full text-center text-lg font-black bg-transparent outline-none text-slate-700" />
-                                    <input type="range" min="20" max="100" step="1" value={parseFloat(manualOut.h) || 65} onChange={e => setManualOut({ ...manualOut, h: e.target.value })} className="w-full h-1 mt-2 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-blue-500" />
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {apiData.error && !isManual && <div className="text-xs text-red-500 font-bold bg-red-50 p-3 rounded-xl border border-red-100 text-center">{apiData.error}</div>}
-
-                    <div className="grid grid-cols-3 gap-2">
-                        <DataCard label="溫度" value={outT} unit="°" icon="Thermometer" loading={!isManual && apiData.loading} />
-                        <DataCard label="濕度" value={outH} unit="%" icon="Droplets" loading={!isManual && apiData.loading} />
-                        <DataCard label="室外露點" value={outDP} unit="°" icon="Wind" highlight loading={!isManual && apiData.loading} />
-                    </div>
-                </section>
-            );
+        const ROOM_IDS = ['living', 'master', 'second'];
+        const ROOM_NAMES = { living: '客廳', master: '主臥', second: '次臥' };
+        const EMPTY_ROOM = { t: '', h: '', noMoisture: true, dehumidifying: false, updatedAt: null };
+        const STORAGE_KEY = 'opening-window-rooms-v1';
+        const validReading = (t,h) => t !== '' && h !== '' && Number.isFinite(Number(t)) && Number.isFinite(Number(h)) && Number(t) > -50 && Number(t) < 60 && Number(h) > 0 && Number(h) <= 100;
+        function evaluateRoom(algo, outdoor, room) {
+            const outT = outdoor.outT, outDP = validReading(outT, outdoor.outH) ? calculateDP(outT, outdoor.outH) : null;
+            const inDP = validReading(room.t, room.h) ? calculateDP(room.t, room.h) : null;
+            if (inDP === null) return { status:'missing', label:'待輸入', reason:'點按輸入上次讀數', inDP, outDP, items:[] };
+            if (outDP === null) return { status:'missing', label:'等待室外資料', reason:'請檢查室外天氣', inDP, outDP, items:[] };
+            const inT = Number(room.t);
+            let status, reason, items;
+            if (algo === 'strict') {
+                const dDiff = (inDP - outDP).toFixed(1), tDiff = (outT - inT).toFixed(1);
+                const dOk = dDiff >= 2.0, tOk = tDiff <= 3.0;
+                status = dOk && tOk && room.noMoisture ? 'open' : 'close';
+                reason = !room.noMoisture ? '有強濕源' : !dOk ? '露點差未達 2°C' : !tOk ? '室外溫差過高' : '露點差與溫差符合';
+                items = [{label:'露點差 (≥2.0)',val:dDiff,pass:dOk},{label:'溫差 (≤3.0)',val:tDiff,pass:tOk},{label:'無強濕源',val:room.noMoisture?'是':'否',pass:room.noMoisture}];
+            } else if (algo === 'standard') {
+                const dOk = outDP < inDP, sOk = outDP < inT;
+                status = !sOk ? 'alarm' : (dOk && room.noMoisture ? 'open' : 'close');
+                reason = !sOk ? '外露點達室內溫度' : !room.noMoisture ? '有強濕源' : !dOk ? '外露點未低於內露點' : '防反潮與排濕符合';
+                items = [{label:'防反潮 (外露點<室內溫)',val:`${outDP}° < ${inT}°`,pass:sOk},{label:'排濕 (外露點<內露點)',val:`${outDP}° < ${inDP}°`,pass:dOk},{label:'無強濕源',val:room.noMoisture?'是':'否',pass:room.noMoisture}];
+            } else {
+                const sOk = outDP < inT, dOk = outDP < inDP;
+                status = !sOk ? 'alarm' : dOk ? 'open' : 'caution';
+                reason = !sOk ? `外露點 ${outDP}° ≥ 室內溫度 ${inT}°，冷面可能結露` : dOk ? '外露點低於內露點，排濕有效' : '不會反潮，但排濕效果微弱';
+                items = [{label:'反潮防護 (外露點 < 室內溫度)',val:`${outDP}° vs ${inT}°`,pass:sOk},{label:'排濕有效 (外露點 < 室內露點)',val:`${outDP}° vs ${inDP}°`,pass:dOk}];
+            }
+            if (room.dehumidifying) { status='dehumidifying'; reason='房門也關閉'; }
+            const labels = {open:'建議開窗',close:'建議關窗',alarm:'反潮警報',caution:'謹慎開窗',dehumidifying:'關窗・除濕中'};
+            return {status,label:labels[status],reason,inDP,outDP,items};
         }
 
         // ─── Tab 1 & 2: Original logic ──────────────────────────────────────────
@@ -500,50 +486,49 @@
             </div>
         );
 
-        // ─── App root ───────────────────────────────────────────────────────────
-        function App() {
-            const [tab, setTab] = useState('strict');
-            const outdoor = useOutdoor();
-            // 室內溫濕度提升到頂層，三個 tab 共用
-            const [indoor, setIndoor] = useState({ t: '26', h: '70' });
-
-            const tabs = [
-                { id: 'strict',   label: '嚴格除濕' },
-                { id: 'standard', label: '物理防潮' },
-                { id: 'dk',       label: '露點框架' },
-            ];
-
-            return (
-                <div className="min-h-screen bg-slate-100 p-4 md:p-8 flex items-center justify-center">
-                    <div className="w-full max-w-md bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200">
-                        <header className="bg-slate-900 p-6 text-white text-center">
-                            <h1 className="text-2xl font-black flex items-center justify-center gap-2">
-                                <Icon name="Wind" className="text-emerald-400 w-7 h-7" /> 開窗判斷助手
-                            </h1>
-                        </header>
-
-                        {/* Tab bar */}
-                        <div className="flex bg-slate-100 p-1 mx-4 mt-4 rounded-2xl">
-                            {tabs.map(t => (
-                                <button key={t.id} onClick={() => setTab(t.id)}
-                                    className={`flex-1 py-3 rounded-xl text-xs font-black transition-all ${tab === t.id ? 'bg-white shadow text-slate-800' : 'text-slate-400'}`}>
-                                    {t.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        <main className="p-6 space-y-6">
-                            {tab === 'strict'   && <OriginalTab algo="strict"   outdoor={outdoor} indoor={indoor} setIndoor={setIndoor} />}
-                            {tab === 'standard' && <OriginalTab algo="standard" outdoor={outdoor} indoor={indoor} setIndoor={setIndoor} />}
-                            {tab === 'dk'       && <DkTab outdoor={outdoor} indoor={indoor} setIndoor={setIndoor} />}
-                        </main>
-
-                        <footer className="p-4 text-center text-[9px] text-slate-400 border-t bg-slate-50 font-bold uppercase tracking-widest">
-                            Data Source: CWA O-A0003-001 & O-A0001-001
-                        </footer>
-                    </div>
+        const STATUS_STYLE = { open:'text-emerald-700 bg-emerald-50', close:'text-orange-700 bg-orange-50', alarm:'text-red-700 bg-red-50', caution:'text-amber-700 bg-amber-50', dehumidifying:'text-blue-700 bg-blue-50', missing:'text-slate-500 bg-slate-50' };
+        function RoomCard({ id, room, result, onClick }) {
+            return <button onClick={onClick} aria-label={`編輯${ROOM_NAMES[id]}`} className="text-left bg-white rounded-3xl shadow-sm p-3 min-w-0 h-[184px] flex flex-col justify-between focus:outline-blue-500">
+                <div className="text-sm font-bold text-slate-700">{id === 'living' ? '⌂' : '▦'} {ROOM_NAMES[id]}</div>
+                <div className="flex items-center gap-2"><div className="w-[72px] h-[72px] rounded-full border-[7px] border-emerald-100 flex items-center justify-center text-[25px] font-black tracking-tighter">{validReading(room.t,room.h) ? `${room.t}°` : '--'}</div><div className="text-[11px] text-slate-500 leading-5">濕度 {validReading(room.t,room.h) ? room.h : '--'}%<br/>露點 {result.inDP ?? '--'}°</div></div>
+                <div className="min-w-0"><div className={`text-xs font-bold rounded-lg px-2 py-1 inline-block ${STATUS_STYLE[result.status]}`}>{result.label}</div><div className="text-[10px] text-slate-500 truncate mt-1">{result.reason}</div></div>
+            </button>;
+        }
+        function RoomEditor({ id, initial, result, onSave, onClose, outdoor, algo }) {
+            const [draft, setDraft] = useState({...initial});
+            const preview = evaluateRoom(algo,outdoor,draft);
+            return <div className="fixed inset-0 z-20 bg-slate-900/40 flex items-end sm:items-center justify-center" onMouseDown={e => {if(e.target===e.currentTarget)onClose()}}>
+                <div role="dialog" aria-modal="true" aria-label={`${ROOM_NAMES[id]}設定`} className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto shadow-xl space-y-4">
+                    <div className="flex justify-between items-center"><h2 className="font-black text-lg">{ROOM_NAMES[id]} · 上次讀數</h2><button aria-label="關閉" onClick={onClose}>✕</button></div>
+                    <div className="grid grid-cols-2 gap-3"><label className="text-xs font-bold text-slate-500">溫度 °C<input type="number" step="0.1" value={draft.t} onChange={e=>setDraft({...draft,t:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label><label className="text-xs font-bold text-slate-500">相對濕度 %<input type="number" step="1" value={draft.h} onChange={e=>setDraft({...draft,h:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label></div>
+                    {algo !== 'dk' && <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.noMoisture} onChange={e=>setDraft({...draft,noMoisture:e.target.checked})}/> 無強濕源（無曬衣、烹飪）</label>}
+                    <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.dehumidifying} onChange={e=>setDraft({...draft,dehumidifying:e.target.checked})}/> 除濕中 · 關窗並關閉房門</label>
+                    <div className="bg-slate-50 rounded-2xl p-3 text-xs space-y-2"><div>室內露點 {preview.inDP ?? '--'}° · 與室外差 {preview.inDP != null && preview.outDP != null ? (preview.inDP-preview.outDP).toFixed(1) : '--'}°</div><div className={`font-bold ${STATUS_STYLE[preview.status].split(' ')[0]}`}>{preview.label} · {preview.reason}</div>{preview.items.map((item,i)=><div key={i}>{item.pass ? '✓' : '✕'} {item.label}：{item.val}</div>)}</div>
+                    <div className="flex gap-2"><button className="flex-1 p-3 rounded-xl bg-slate-100" onClick={onClose}>取消</button><button className="flex-1 p-3 rounded-xl bg-slate-800 text-white" onClick={()=>onSave(draft)}>儲存</button></div>
                 </div>
-            );
+            </div>;
+        }
+        function App() {
+            const [tab,setTab] = useState('strict');
+            const outdoor = useOutdoor();
+            const [rooms,setRooms] = useState(() => {
+                let saved={}; try { saved=JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) {}
+                return Object.fromEntries(ROOM_IDS.map(id=>[id,{...EMPTY_ROOM,...(saved[id] || {})}]));
+            });
+            const [editing,setEditing] = useState(null);
+            useEffect(()=>{try {localStorage.setItem(STORAGE_KEY,JSON.stringify(rooms))} catch(e) {}},[rooms]);
+            const results = Object.fromEntries(ROOM_IDS.map(id=>[id,evaluateRoom(tab,outdoor,rooms[id])]));
+            const counts = {open:0,close:0,alarm:0,caution:0,dehumidifying:0,missing:0};
+            ROOM_IDS.forEach(id=>counts[results[id].status]++);
+            const tabs=[{id:'strict',label:'嚴格除濕'},{id:'standard',label:'物理防潮'},{id:'dk',label:'露點框架'}];
+            return <div className="min-h-screen bg-slate-100 text-slate-800 p-3 sm:p-6"><div className="max-w-lg mx-auto space-y-3">
+                <header className="flex items-center justify-between px-1"><h1 className="text-lg font-black">開窗判斷助手</h1><span className="text-[10px] text-slate-400">室內為上次輸入</span></header>
+                <OutdoorPanel outdoor={outdoor}/>
+                <nav aria-label="判斷模式" className="grid grid-cols-3 bg-white rounded-2xl p-1 shadow-sm">{tabs.map(t=><button key={t.id} onClick={()=>setTab(t.id)} className={`py-2 text-xs font-bold rounded-xl ${tab===t.id?'bg-slate-800 text-white':'text-slate-500'}`}>{t.label}</button>)}</nav>
+                <main className="grid grid-cols-2 gap-3">{ROOM_IDS.map(id=><RoomCard key={id} id={id} room={rooms[id]} result={results[id]} onClick={()=>setEditing(id)}/>)}
+                    <section className="bg-white rounded-3xl shadow-sm p-3 h-[184px]" aria-label="全屋狀態"><h2 className="text-sm font-bold">◫ 全屋狀態</h2><div className="grid grid-cols-2 gap-x-1 gap-y-1 mt-3 text-[11px]"><span className="text-emerald-700">開窗 {counts.open}</span><span className="text-orange-700">關窗 {counts.close}</span><span className="text-red-700">反潮 {counts.alarm}</span><span className="text-amber-700">謹慎 {counts.caution}</span><span className="text-blue-700">除濕中 {counts.dehumidifying}</span><span className="text-slate-500">待輸入 {counts.missing}</span></div><div className="text-[10px] text-slate-400 mt-3">共 3 間房 · 每間各計一次</div></section>
+                </main><footer className="text-[10px] text-slate-400 text-center">天氣資料：CWA · 室內數值非即時測量</footer>
+            </div>{editing && <RoomEditor key={editing} id={editing} initial={rooms[editing]} result={results[editing]} outdoor={outdoor} algo={tab} onClose={()=>setEditing(null)} onSave={draft=>{setRooms(prev=>({...prev,[editing]:{...draft,updatedAt:Date.now()}}));setEditing(null)}}/>}</div>;
         }
 
         const root = ReactDOM.createRoot(document.getElementById('root'));
