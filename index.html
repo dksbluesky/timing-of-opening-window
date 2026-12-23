@@ -510,13 +510,34 @@
         function RoomEditor({ id, initial, result, onSave, onClose, outdoor, algo }) {
             const [draft, setDraft] = useState(() => initial.t === '' && initial.h === '' ? {...initial, t: '26', h: '70'} : {...initial});
             const preview = evaluateRoom(algo,outdoor,draft);
+            const criteria = algo === 'strict' ? [
+                {title:'露點差', actual:`${preview.inDP ?? '--'}° − ${preview.outDP ?? '--'}° = ${preview.items[0]?.val ?? '--'}°`, threshold:'室內露點 − 室外露點 ≥ 2°C'},
+                {title:'溫度差', actual:`${outdoor.outT ?? '--'}° − ${draft.t || '--'}° = ${preview.items[1]?.val ?? '--'}°`, threshold:'室外溫度 − 室內溫度 ≤ 3°C'},
+                {title:'強濕源', actual:draft.noMoisture ? '無曬衣、烹飪等強濕源' : '有強濕源', threshold:'須無強濕源'},
+            ] : algo === 'standard' ? [
+                {title:'防反潮', actual:`${preview.outDP ?? '--'}° 與 ${draft.t || '--'}°`, threshold:'室外露點 < 室內溫度'},
+                {title:'排濕', actual:`${preview.outDP ?? '--'}° 與 ${preview.inDP ?? '--'}°`, threshold:'室外露點 < 室內露點'},
+                {title:'強濕源', actual:draft.noMoisture ? '無曬衣、烹飪等強濕源' : '有強濕源', threshold:'須無強濕源'},
+            ] : [
+                {title:'反潮防護', actual:`${preview.outDP ?? '--'}° 與 ${draft.t || '--'}°`, threshold:'室外露點 < 室內溫度'},
+                {title:'排濕有效', actual:`${preview.outDP ?? '--'}° 與 ${preview.inDP ?? '--'}°`, threshold:'室外露點 < 室內露點'},
+            ];
             return <div className="fixed inset-0 z-20 bg-slate-900/40 flex items-end sm:items-center justify-center" onMouseDown={e => {if(e.target===e.currentTarget)onClose()}}>
                 <div role="dialog" aria-modal="true" aria-label={`${ROOM_NAMES[id]}設定`} className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto shadow-xl space-y-4">
                     <div className="flex justify-between items-center"><h2 className="font-black text-lg">{ROOM_NAMES[id]} · 上次讀數</h2><button aria-label="關閉" onClick={onClose}>✕</button></div>
                     <div className="grid grid-cols-2 gap-3"><label className="text-xs font-bold text-slate-500">溫度 °C<input type="number" step="0.1" value={draft.t} onChange={e=>setDraft({...draft,t:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label><label className="text-xs font-bold text-slate-500">相對濕度 %<input type="number" step="1" value={draft.h} onChange={e=>setDraft({...draft,h:e.target.value})} className="block w-full text-2xl text-slate-800 p-3 mt-1 bg-slate-50 rounded-xl"/></label></div>
                     {algo !== 'dk' && <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.noMoisture} onChange={e=>setDraft({...draft,noMoisture:e.target.checked})}/> 無強濕源（無曬衣、烹飪）</label>}
                     <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.dehumidifying} onChange={e=>setDraft({...draft,dehumidifying:e.target.checked})}/> 除濕中 · 關窗並關閉房門</label>
-                    <div className="bg-slate-50 rounded-2xl p-3 text-xs space-y-2"><div>室內露點 {preview.inDP ?? '--'}° · 與室外差 {preview.inDP != null && preview.outDP != null ? (preview.inDP-preview.outDP).toFixed(1) : '--'}°</div><div className={`font-bold ${STATUS_STYLE[preview.status].split(' ')[0]}`}>{preview.label} · {preview.reason}</div>{preview.items.map((item,i)=><div key={i}>{item.pass ? '✓' : '✕'} {item.label}：{item.val}</div>)}</div>
+                    <section className="bg-slate-50 rounded-2xl p-3 text-xs space-y-2" aria-label="判斷依據">
+                        <div>室內露點 {preview.inDP ?? '--'}° · 與室外差 {preview.inDP != null && preview.outDP != null ? (preview.inDP-preview.outDP).toFixed(1) : '--'}°</div>
+                        <div className={`font-bold ${STATUS_STYLE[preview.status].split(' ')[0]}`}>{preview.label} · {preview.reason}</div>
+                        {preview.items.map((item,i)=><div key={i} className="bg-white border border-slate-200 rounded-xl p-3 flex gap-2 justify-between items-start shadow-sm">
+                            <div className="min-w-0 space-y-1"><div className="font-bold text-slate-700">{criteria[i].title}</div><div className="text-slate-600">實際：{criteria[i].actual}</div><div className="text-slate-500">門檻：{criteria[i].threshold}</div></div>
+                            <span className={`shrink-0 rounded-full px-2 py-1 font-bold ${item.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{item.pass ? '符合' : '未符合'}</span>
+                        </div>)}
+                        {algo === 'dk' && preview.status === 'caution' && <p className="rounded-xl bg-amber-50 text-amber-800 p-2">謹慎區間：室外露點低於室內溫度，但未低於室內露點；不會反潮，排濕效果微弱。</p>}
+                        {draft.dehumidifying && <p className="text-blue-700">除濕中會覆蓋開窗建議；房門也關閉。上方仍顯示原模式的判斷依據。</p>}
+                    </section>
                     {!validReading(draft.t,draft.h) && <p role="alert" className="text-xs text-red-600">請輸入有效溫度（-50～60°C）與濕度（1～100%）</p>}
                     <div className="flex gap-2"><button className="flex-1 p-3 rounded-xl bg-slate-100" onClick={onClose}>取消</button><button disabled={!validReading(draft.t,draft.h)} className="flex-1 p-3 rounded-xl bg-slate-800 text-white disabled:opacity-40" onClick={()=>onSave(draft)}>儲存</button></div>
                 </div>

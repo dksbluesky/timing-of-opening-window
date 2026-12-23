@@ -44,3 +44,8 @@ Next step: compare the screenshot with the reference once available and refine a
 
 - For a room with no saved temperature or RH, the editor draft now starts at the original app's 26°C and 70% RH. The dashboard and localStorage remain empty until Save. Rooms with saved readings open with their last saved values. No formulas changed.
 - Chromium check at 390px: empty room showed 尚未輸入; editor opened at 26/70; Cancel kept the dashboard empty; Save applied a reading; 25/65 saved in the editor reopened as 25/65 after reload. No page errors.
+
+## Criterion cards in room editor
+
+- Replaced the editor's one-line checks with rounded cards showing each criterion's actual value, threshold, and 符合/未符合 badge. Strict mode displays the 2°C dew point gap, 3°C temperature gap, and moisture source check. Physical mode displays both outdoor dew point comparisons and moisture source. Dew point framework displays its two comparisons and a caution-zone explanation when applicable. Dehumidifier override explains why the displayed underlying checks may differ from the final recommendation.
+- No decision formulas or dashboard layout changed. Chromium check at 390px covered all three modes, caution zone, override note, and no page errors. The original UI image was not accessible in workspace attachments, so visual matching was based on the supplied description.
