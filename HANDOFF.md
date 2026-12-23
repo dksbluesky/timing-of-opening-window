@@ -22,3 +22,13 @@ Current branch tip: run `git rev-parse HEAD` after pulling; this file is include
 ## Remaining / next step
 
 Await user review of the feature branch diff and screenshot. Do not merge or deploy without approval. If continuing, check live in-browser CWA rendering and any desired visual refinements, then update this handoff and push another checkpoint.
+
+## Design refinement checkpoint (continued from ed801da)
+
+- Updated only `index.html` dashboard presentation: warm-gray page, three equal outdoor metrics, gray segmented tabs, centered room temperature with faded status-colored arcs, centered RH/dew point, full-width recommendation strips, and six stacked whole-home counts. Replaced `mobile-dashboard.png` with the actual Chromium 390×844 capture.
+- The room editor now disables Save and shows an error for blank or invalid readings, including RH 120%. Existing calculations, state, and weather hook were retained.
+- Focused Chromium pass at 390×844 with the sample values: strict results were 客廳 建議關窗 / 主臥 建議開窗 / 次臥 關窗・除濕中. Page width was 390px with no horizontal overflow; the grid bottom was at 731px. No page errors.
+- Automatic CWA weather rendered in the browser before switching to manual sample values: 台南市中西區, 22.2°C, RH 68%, dew point 16°C. This is a live reading from the test run, not a default.
+- The named reference image `DK_window_dashboard_mockup.png` was not available in the workspace or attached files during this checkpoint, so exact visual comparison remains pending. Ask the user to attach it before claiming a precise match.
+
+Next step: compare the screenshot with the reference once available and refine any concrete differences. Await approval before merge or deployment.

@@ -13,7 +13,7 @@
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 </head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-0 md:p-6 text-slate-800">
+<body class="bg-[#f3f1ed] min-h-screen flex items-center justify-center p-0 md:p-6 text-slate-800">
     <div id="root" class="w-full max-w-lg"></div>
 
     <script type="text/babel">
@@ -139,7 +139,11 @@
             const dp = calculateDP(outT, outH);
             return <section className="bg-white rounded-3xl shadow-sm p-4 space-y-2" aria-label="室外天氣">
                 <div className="flex items-center justify-between gap-2"><div className="text-sm font-bold text-slate-600">⌖ {city}{dist} · 室外</div><button className="text-xs text-blue-600 font-bold" onClick={() => setDetails(!details)}>{details ? '收起' : '地點與設定'}</button></div>
-                <div className="flex items-end gap-4"><div className="text-4xl font-black tracking-tight">{outT == null || !Number.isFinite(outT) ? '--' : outT}°</div><div className="text-xs text-slate-500 pb-1">濕度 {outH ?? '--'}%<br/>露點 {dp ?? '--'}°</div></div>
+                <div className="grid grid-cols-3 gap-1 text-center py-1">
+                    <div><div className="text-[11px] text-slate-500">室外溫度</div><div className="text-[27px] font-bold tracking-tight">{outT == null || !Number.isFinite(outT) ? '--' : outT}<span className="text-base">°</span></div></div>
+                    <div className="border-x border-stone-100"><div className="text-[11px] text-slate-500">相對濕度</div><div className="text-[27px] font-bold tracking-tight">{outH ?? '--'}<span className="text-base">%</span></div></div>
+                    <div><div className="text-[11px] text-slate-500">室外露點</div><div className="text-[27px] font-bold tracking-tight">{dp ?? '--'}<span className="text-base">°</span></div></div>
+                </div>
                 {apiData.loading && !isManual && <p className="text-xs text-slate-500">更新天氣中…</p>}
                 {apiData.error && !isManual && <p className="text-xs text-red-600">{apiData.error}</p>}
                 {details && <div className="pt-2 border-t space-y-2 text-xs">
@@ -488,12 +492,19 @@
             </div>
         );
 
-        const STATUS_STYLE = { open:'text-emerald-700 bg-emerald-50', close:'text-orange-700 bg-orange-50', alarm:'text-red-700 bg-red-50', caution:'text-amber-700 bg-amber-50', dehumidifying:'text-blue-700 bg-blue-50', missing:'text-slate-500 bg-slate-50' };
+        const STATUS_STYLE = { open:'text-emerald-700 bg-emerald-50', close:'text-orange-700 bg-orange-50', alarm:'text-red-700 bg-red-50', caution:'text-amber-700 bg-amber-50', dehumidifying:'text-blue-700 bg-blue-50', missing:'text-slate-500 bg-slate-100' };
+        const ARC_COLOR = {open:'#b4dfcd',close:'#f0c7ae',alarm:'#efb1aa',caution:'#ecd393',dehumidifying:'#a9cce8',missing:'#d9d9d6'};
         function RoomCard({ id, room, result, onClick }) {
-            return <button onClick={onClick} aria-label={`編輯${ROOM_NAMES[id]}`} className="text-left bg-white rounded-3xl shadow-sm p-3 min-w-0 h-[184px] flex flex-col justify-between focus:outline-blue-500">
+            const hasReading = validReading(room.t,room.h);
+            return <button onClick={onClick} aria-label={`編輯${ROOM_NAMES[id]}`} className="text-left bg-white rounded-[22px] shadow-sm px-3 py-3 min-w-0 h-[239px] flex flex-col focus:outline-blue-500">
                 <div className="text-sm font-bold text-slate-700">{id === 'living' ? '⌂' : '▦'} {ROOM_NAMES[id]}</div>
-                <div className="flex items-center gap-2"><div className="w-[72px] h-[72px] rounded-full border-[7px] border-emerald-100 flex items-center justify-center text-[25px] font-black tracking-tighter">{validReading(room.t,room.h) ? `${room.t}°` : '--'}</div><div className="text-[11px] text-slate-500 leading-5">濕度 {validReading(room.t,room.h) ? room.h : '--'}%<br/>露點 {result.inDP ?? '--'}°</div></div>
-                <div className="min-w-0"><div className={`text-xs font-bold rounded-lg px-2 py-1 inline-block ${STATUS_STYLE[result.status]}`}>{result.label}</div><div className="text-[10px] text-slate-500 truncate mt-1">{room.updatedAt ? `上次輸入 ${new Date(room.updatedAt).toLocaleDateString('zh-TW')} · ` : ''}{result.reason}</div></div>
+                <div className="relative h-[95px] flex items-center justify-center shrink-0">
+                    <div aria-hidden="true" className="absolute w-[108px] h-[108px] rounded-full opacity-70" style={{background:`conic-gradient(from 225deg, ${ARC_COLOR[result.status]} 0deg 245deg, transparent 245deg 360deg)`,mask:'radial-gradient(farthest-side, transparent 81%, black 82%)',WebkitMask:'radial-gradient(farthest-side, transparent 81%, black 82%)'}}></div>
+                    <div className="relative text-[32px] font-bold tracking-tight">{hasReading ? `${room.t}°` : '--'}</div>
+                </div>
+                <div className="text-center text-[11px] text-slate-500 mb-2">濕度 {hasReading ? room.h : '--'}% <span className="mx-1 text-stone-300">·</span> 露點 {result.inDP ?? '--'}°</div>
+                <div className={`w-full text-center text-xs font-bold rounded-lg px-1 py-1 ${STATUS_STYLE[result.status]}`}>{result.label}</div>
+                <div className="text-[10px] text-slate-500 leading-4 text-center mt-1.5 line-clamp-2">{result.reason}</div>
             </button>;
         }
         function RoomEditor({ id, initial, result, onSave, onClose, outdoor, algo }) {
@@ -506,7 +517,8 @@
                     {algo !== 'dk' && <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.noMoisture} onChange={e=>setDraft({...draft,noMoisture:e.target.checked})}/> 無強濕源（無曬衣、烹飪）</label>}
                     <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.dehumidifying} onChange={e=>setDraft({...draft,dehumidifying:e.target.checked})}/> 除濕中 · 關窗並關閉房門</label>
                     <div className="bg-slate-50 rounded-2xl p-3 text-xs space-y-2"><div>室內露點 {preview.inDP ?? '--'}° · 與室外差 {preview.inDP != null && preview.outDP != null ? (preview.inDP-preview.outDP).toFixed(1) : '--'}°</div><div className={`font-bold ${STATUS_STYLE[preview.status].split(' ')[0]}`}>{preview.label} · {preview.reason}</div>{preview.items.map((item,i)=><div key={i}>{item.pass ? '✓' : '✕'} {item.label}：{item.val}</div>)}</div>
-                    <div className="flex gap-2"><button className="flex-1 p-3 rounded-xl bg-slate-100" onClick={onClose}>取消</button><button className="flex-1 p-3 rounded-xl bg-slate-800 text-white" onClick={()=>onSave(draft)}>儲存</button></div>
+                    {!validReading(draft.t,draft.h) && <p role="alert" className="text-xs text-red-600">請輸入有效溫度（-50～60°C）與濕度（1～100%）</p>}
+                    <div className="flex gap-2"><button className="flex-1 p-3 rounded-xl bg-slate-100" onClick={onClose}>取消</button><button disabled={!validReading(draft.t,draft.h)} className="flex-1 p-3 rounded-xl bg-slate-800 text-white disabled:opacity-40" onClick={()=>onSave(draft)}>儲存</button></div>
                 </div>
             </div>;
         }
@@ -523,12 +535,14 @@
             const counts = {open:0,close:0,alarm:0,caution:0,dehumidifying:0,missing:0};
             ROOM_IDS.forEach(id=>counts[results[id].status]++);
             const tabs=[{id:'strict',label:'嚴格除濕'},{id:'standard',label:'物理防潮'},{id:'dk',label:'露點框架'}];
-            return <div className="min-h-screen bg-slate-100 text-slate-800 p-3 sm:p-6"><div className="max-w-lg mx-auto space-y-3">
+            return <div className="min-h-screen bg-[#f3f1ed] text-slate-800 p-3 sm:p-6"><div className="max-w-lg mx-auto space-y-3">
                 <header className="flex items-center justify-between px-1"><h1 className="text-lg font-black">開窗判斷助手</h1><span className="text-[10px] text-slate-400">室內為上次輸入</span></header>
                 <OutdoorPanel outdoor={outdoor}/>
-                <nav aria-label="判斷模式" className="grid grid-cols-3 bg-white rounded-2xl p-1 shadow-sm">{tabs.map(t=><button key={t.id} onClick={()=>setTab(t.id)} className={`py-2 text-xs font-bold rounded-xl ${tab===t.id?'bg-slate-800 text-white':'text-slate-500'}`}>{t.label}</button>)}</nav>
+                <nav aria-label="判斷模式" className="grid grid-cols-3 bg-stone-200 rounded-xl p-1">{tabs.map(t=><button key={t.id} onClick={()=>setTab(t.id)} className={`py-2 text-xs font-bold rounded-xl ${tab===t.id?'bg-white text-slate-800 shadow-sm':'text-slate-500'}`}>{t.label}</button>)}</nav>
                 <main className="grid grid-cols-2 gap-3">{ROOM_IDS.map(id=><RoomCard key={id} id={id} room={rooms[id]} result={results[id]} onClick={()=>setEditing(id)}/>)}
-                    <section className="bg-white rounded-3xl shadow-sm p-3 h-[184px]" aria-label="全屋狀態"><h2 className="text-sm font-bold">◫ 全屋狀態</h2><div className="grid grid-cols-2 gap-x-1 gap-y-1 mt-3 text-[11px]"><span className="text-emerald-700">開窗 {counts.open}</span><span className="text-orange-700">關窗 {counts.close}</span><span className="text-red-700">反潮 {counts.alarm}</span><span className="text-amber-700">謹慎 {counts.caution}</span><span className="text-blue-700">除濕中 {counts.dehumidifying}</span><span className="text-slate-500">待輸入 {counts.missing}</span></div><div className="text-[10px] text-slate-400 mt-3">共 3 間房 · 每間各計一次</div></section>
+                    <section className="bg-white rounded-[22px] shadow-sm px-3 py-3 h-[239px]" aria-label="全屋狀態"><h2 className="text-sm font-bold">◫ 全屋狀態</h2><div className="mt-2 space-y-0.5 text-[11px]">
+                        {[['open','建議開窗','text-emerald-700'],['close','建議關窗','text-orange-700'],['alarm','反潮警報','text-red-700'],['caution','謹慎開窗','text-amber-700'],['dehumidifying','除濕中','text-blue-700'],['missing','待輸入','text-slate-500']].map(([key,label,color])=><div key={key} className="flex justify-between items-center border-b border-stone-100 py-0.5"><span className={color}>{label}</span><strong className={`text-base ${color}`}>{counts[key]}</strong></div>)}
+                    </div></section>
                 </main><footer className="text-[10px] text-slate-400 text-center">天氣資料：CWA · 室內數值非即時測量</footer>
             </div>{editing && <RoomEditor key={editing} id={editing} initial={rooms[editing]} result={results[editing]} outdoor={outdoor} algo={tab} onClose={()=>setEditing(null)} onSave={draft=>{setRooms(prev=>({...prev,[editing]:{...draft,updatedAt:Date.now()}}));setEditing(null)}}/>}</div>;
         }
