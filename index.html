@@ -77,10 +77,12 @@
 
         // ─── Shared outdoor data hook ───────────────────────────────────────────
         function useOutdoor() {
-            const [city, setCity] = useState("台南市");
-            const [dist, setDist] = useState("中西區");
-            const [isManual, setIsManual] = useState(false);
-            const [manualOut, setManualOut] = useState({ t: '24', h: '65' });
+            const [savedWeather] = useState(() => { try { return JSON.parse(localStorage.getItem('opening-window-weather-v1')) || {}; } catch(e) { return {}; } });
+            const [city, setCity] = useState(TAIWAN_DATA[savedWeather.city] ? savedWeather.city : "台南市");
+            const [dist, setDist] = useState(TAIWAN_DATA[savedWeather.city]?.includes(savedWeather.dist) ? savedWeather.dist : "中西區");
+            const [isManual, setIsManual] = useState(savedWeather.isManual === true);
+            const [manualOut, setManualOut] = useState(savedWeather.manualOut || { t: '24', h: '65' });
+            useEffect(() => { try { localStorage.setItem('opening-window-weather-v1', JSON.stringify({city,dist,isManual,manualOut})); } catch(e) {} }, [city,dist,isManual,manualOut]);
             const [apiData, setApiData] = useState({ t: null, h: null, station: "", stationType: "", loading: false, error: null });
 
             const fetchCWA = async () => {
@@ -152,7 +154,7 @@
         const ROOM_NAMES = { living: '客廳', master: '主臥', second: '次臥' };
         const EMPTY_ROOM = { t: '', h: '', noMoisture: true, dehumidifying: false, updatedAt: null };
         const STORAGE_KEY = 'opening-window-rooms-v1';
-        const validReading = (t,h) => t !== '' && h !== '' && Number.isFinite(Number(t)) && Number.isFinite(Number(h)) && Number(t) > -50 && Number(t) < 60 && Number(h) > 0 && Number(h) <= 100;
+        const validReading = (t,h) => t != null && h != null && String(t).trim() !== '' && String(h).trim() !== '' && Number.isFinite(Number(t)) && Number.isFinite(Number(h)) && Number(t) > -50 && Number(t) < 60 && Number(h) > 0 && Number(h) <= 100;
         function evaluateRoom(algo, outdoor, room) {
             const outT = outdoor.outT, outDP = validReading(outT, outdoor.outH) ? calculateDP(outT, outdoor.outH) : null;
             const inDP = validReading(room.t, room.h) ? calculateDP(room.t, room.h) : null;
@@ -491,7 +493,7 @@
             return <button onClick={onClick} aria-label={`編輯${ROOM_NAMES[id]}`} className="text-left bg-white rounded-3xl shadow-sm p-3 min-w-0 h-[184px] flex flex-col justify-between focus:outline-blue-500">
                 <div className="text-sm font-bold text-slate-700">{id === 'living' ? '⌂' : '▦'} {ROOM_NAMES[id]}</div>
                 <div className="flex items-center gap-2"><div className="w-[72px] h-[72px] rounded-full border-[7px] border-emerald-100 flex items-center justify-center text-[25px] font-black tracking-tighter">{validReading(room.t,room.h) ? `${room.t}°` : '--'}</div><div className="text-[11px] text-slate-500 leading-5">濕度 {validReading(room.t,room.h) ? room.h : '--'}%<br/>露點 {result.inDP ?? '--'}°</div></div>
-                <div className="min-w-0"><div className={`text-xs font-bold rounded-lg px-2 py-1 inline-block ${STATUS_STYLE[result.status]}`}>{result.label}</div><div className="text-[10px] text-slate-500 truncate mt-1">{result.reason}</div></div>
+                <div className="min-w-0"><div className={`text-xs font-bold rounded-lg px-2 py-1 inline-block ${STATUS_STYLE[result.status]}`}>{result.label}</div><div className="text-[10px] text-slate-500 truncate mt-1">{room.updatedAt ? `上次輸入 ${new Date(room.updatedAt).toLocaleDateString('zh-TW')} · ` : ''}{result.reason}</div></div>
             </button>;
         }
         function RoomEditor({ id, initial, result, onSave, onClose, outdoor, algo }) {
