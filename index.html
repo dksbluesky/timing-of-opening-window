@@ -507,13 +507,16 @@
                 <div className="text-[10px] text-slate-500 leading-4 text-center mt-1.5 line-clamp-2">{result.reason}</div>
             </button>;
         }
-        // A new or revised temperature/humidity reading is shared; room-specific options are not.
+        // Seed all rooms only on the first-ever reading; afterward a room's
+        // reading is shared across the three modes, not across different rooms.
         function saveRoomReading(rooms, id, draft, now) {
             const previous = rooms[id];
+            const blank = value => value == null || String(value).trim() === '';
+            const allBlank = ROOM_IDS.every(other => blank(rooms[other].t) && blank(rooms[other].h));
             const changed = !validReading(previous.t, previous.h) ||
                 Number(previous.t) !== Number(draft.t) || Number(previous.h) !== Number(draft.h);
             const next = {...rooms, [id]: {...draft, updatedAt: changed ? now : previous.updatedAt}};
-            if (changed) ROOM_IDS.filter(other => other !== id).forEach(other => {
+            if (allBlank && changed) ROOM_IDS.filter(other => other !== id).forEach(other => {
                 next[other] = {...rooms[other], t: draft.t, h: draft.h, updatedAt: now};
             });
             return next;
@@ -554,7 +557,7 @@
                 <div role="dialog" aria-modal="true" aria-label={`${ROOM_NAMES[id]}設定`} className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 max-h-[90vh] overflow-y-auto shadow-xl space-y-4">
                     <div className="flex justify-between items-center"><h2 className="font-black text-lg">{ROOM_NAMES[id]} · 上次讀數</h2><button aria-label="關閉" onClick={onClose}>✕</button></div>
                     <div className="grid grid-cols-2 gap-3"><ReadingStepper label="溫度" unit="°C" value={draft.t} step={0.1} fallback={26} min={-49.9} max={59.9} onChange={t=>setDraft(prev=>({...prev,t}))}/><ReadingStepper label="相對濕度" unit="%" value={draft.h} step={1} fallback={70} min={1} max={100} onChange={h=>setDraft(prev=>({...prev,h}))}/></div>
-                    <p className="text-xs text-slate-500">更新溫度或濕度後儲存，將同步此 T/H 至三個房間；各房除濕與強濕源設定仍獨立。</p>
+                    <p className="text-xs text-slate-500">全屋無讀數時，首次儲存同步三房。之後只更新本房間，三種判斷模式共用本房讀數。</p>
                     {algo !== 'dk' && <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.noMoisture} onChange={e=>setDraft({...draft,noMoisture:e.target.checked})}/> 無強濕源（無曬衣、烹飪）</label>}
                     <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={draft.dehumidifying} onChange={e=>setDraft({...draft,dehumidifying:e.target.checked})}/> 除濕中 · 關窗並關閉房門</label>
                     <section className="bg-slate-50 rounded-2xl p-3 text-xs space-y-2" aria-label="判斷依據">
