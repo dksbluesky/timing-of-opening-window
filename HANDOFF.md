@@ -32,3 +32,10 @@ Await user review of the feature branch diff and screenshot. Do not merge or dep
 - The named reference image `DK_window_dashboard_mockup.png` was not available in the workspace or attached files during this checkpoint, so exact visual comparison remains pending. Ask the user to attach it before claiming a precise match.
 
 Next step: compare the screenshot with the reference once available and refine any concrete differences. Await approval before merge or deployment.
+
+## Halo and typography refinement
+
+- Replaced the room cards' solid segmented arcs with soft blurred status-colored halos; enlarged the centered temperature, lightened its weight, and formatted it to one decimal place. Adjusted the spacing below the reading. Renamed the missing-reading display and summary row from 待輸入 to 尚未輸入.
+- Replaced `mobile-dashboard.png` with one actual 390×844 Chromium screenshot using the same sample rooms and outdoor values.
+- Focused Chromium check: strict recommendations remained 客廳 建議關窗 / 主臥 建議開窗 / 次臥 關窗・除濕中; automatic CWA weather rendered before manual sample entry; invalid RH 120% still disabled Save; no page errors or horizontal overflow. Grid bottom: 731px.
+- The named reference screenshot was still not accessible in the provided attachments or workspace, so exact pixel comparison remains pending. No merge or deployment has been made.
