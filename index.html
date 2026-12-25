@@ -180,11 +180,11 @@
             } else {
                 const sOk = outDP < inT, dOk = outDP < inDP;
                 status = !sOk ? 'alarm' : dOk ? 'open' : 'caution';
-                reason = !sOk ? `外露點 ${outDP}° ≥ 室內溫度 ${inT}°，冷面可能結露` : dOk ? '外露點低於內露點，排濕有效' : '不會反潮，但排濕效果微弱';
+                reason = !sOk ? `外露點 ${outDP}° ≥ 室內溫度 ${inT}°，冷面可能結露` : dOk ? '外露點低於內露點，排濕有效' : outDP > inDP ? '外露點較高，開窗可能增濕，宜關窗' : '內外露點相同，開窗無法排濕，宜關窗';
                 items = [{label:'反潮防護 (外露點 < 室內溫度)',val:`${outDP}° vs ${inT}°`,pass:sOk},{label:'排濕有效 (外露點 < 室內露點)',val:`${outDP}° vs ${inDP}°`,pass:dOk}];
             }
             if (room.dehumidifying) { status='dehumidifying'; reason='房門也關閉'; }
-            const labels = {open:'建議開窗',close:'建議關窗',alarm:'反潮警報',caution:'謹慎開窗',dehumidifying:'關窗・除濕中'};
+            const labels = {open:'建議開窗',close:'建議關窗',alarm:'反潮警報',caution:'謹慎換氣',dehumidifying:'關窗・除濕中'};
             return {status,label:labels[status],reason,inDP,outDP,items};
         }
 
@@ -299,7 +299,7 @@
              * 通過硬限制後：
              *   室外露點相對於室內露點的位置決定灰色地帶：
              *     室外露點 < 室內露點          → 排濕有效，可開窗
-             *     室外露點 介於 室內露點~室內溫度 → 排濕微弱，謹慎（灰色地帶）
+             *     室外露點介於室內露點與室內溫度 → 無法排濕或可能增濕，宜關窗（灰色地帶）
              *     室外露點 ≥ 室內露點          → 不可能（已被硬限制過濾）
              *
              * 下雨旗標：
@@ -339,9 +339,9 @@
                 if (isGreyZone) {
                     verdict = 'grey';
                     emoji = '⚠️';
-                    title = '效果有限，謹慎開窗';
+                    title = '宜關窗，謹慎換氣';
                     color = 'amber';
-                    detail = `外露點(${outDP}°)介於室內露點(${inDP}°)與室內溫度(${inT}°)之間，開窗不會反潮但排濕效果微弱`;
+                    detail = outDP > inDP ? `外露點(${outDP}°)高於內露點(${inDP}°)，開窗可能增濕；宜關窗，必要時短暫換氣。` : `內外露點相同(${inDP}°)，開窗無法排濕；宜關窗，必要時短暫換氣。`;
                 } else if (canDehumidify) {
                     verdict = 'open';
                     emoji = '✅';
@@ -567,7 +567,7 @@
                             <div className="min-w-0 space-y-1"><div className="font-bold text-slate-700">{criteria[i].title}</div><div className="text-slate-600">實際：{criteria[i].actual}</div><div className="text-slate-500">門檻：{criteria[i].threshold}</div></div>
                             <span className={`shrink-0 rounded-full px-2 py-1 font-bold ${item.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{item.pass ? '符合' : '未符合'}</span>
                         </div>)}
-                        {algo === 'dk' && preview.status === 'caution' && <p className="rounded-xl bg-amber-50 text-amber-800 p-2">謹慎區間：室外露點低於室內溫度，但未低於室內露點；不會反潮，排濕效果微弱。</p>}
+                        {algo === 'dk' && preview.status === 'caution' && <p className="rounded-xl bg-amber-50 text-amber-800 p-2">謹慎區間：外露點低於室溫，但未低於內露點。開窗無法排濕，外露點較高時更可能增濕；宜關窗，必要時短暫換氣。玻璃等冷面仍可能結露。</p>}
                         {draft.dehumidifying && <p className="text-blue-700">除濕中會覆蓋開窗建議；房門也關閉。上方仍顯示原模式的判斷依據。</p>}
                     </section>
                     {!validReading(draft.t,draft.h) && <p role="alert" className="text-xs text-red-600">請輸入有效溫度（-50～60°C）與濕度（1～100%）</p>}
@@ -594,7 +594,7 @@
                 <nav aria-label="判斷模式" className="grid grid-cols-3 bg-stone-200 rounded-xl p-1">{tabs.map(t=><button key={t.id} onClick={()=>setTab(t.id)} className={`py-2 text-xs font-bold rounded-xl ${tab===t.id?'bg-white text-slate-800 shadow-sm':'text-slate-500'}`}>{t.label}</button>)}</nav>
                 <main className="grid grid-cols-2 gap-3">{ROOM_IDS.map(id=><RoomCard key={id} id={id} room={rooms[id]} result={results[id]} onClick={()=>setEditing(id)}/>)}
                     <section className="col-span-2 bg-white rounded-[22px] shadow-sm px-3 py-3" aria-label="全屋狀態"><h2 className="text-sm font-bold">◫ 全屋狀態</h2><div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 text-[11px]">
-                        {[['open','建議開窗','text-emerald-700'],['close','建議關窗','text-orange-700'],['alarm','反潮警報','text-red-700'],['caution','謹慎開窗','text-amber-700'],['dehumidifying','除濕中','text-blue-700'],['missing','尚未輸入','text-slate-500']].map(([key,label,color])=><div key={key} className="flex justify-between items-center border-b border-stone-100 py-0.5"><span className={color}>{label}</span><strong className={`text-base ${color}`}>{counts[key]}</strong></div>)}
+                        {[['open','建議開窗','text-emerald-700'],['close','建議關窗','text-orange-700'],['alarm','反潮警報','text-red-700'],['caution','謹慎換氣','text-amber-700'],['dehumidifying','除濕中','text-blue-700'],['missing','尚未輸入','text-slate-500']].map(([key,label,color])=><div key={key} className="flex justify-between items-center border-b border-stone-100 py-0.5"><span className={color}>{label}</span><strong className={`text-base ${color}`}>{counts[key]}</strong></div>)}
                     </div></section>
                 </main><footer className="text-[10px] text-slate-400 text-center">天氣資料：CWA · 室內數值非即時測量</footer>
             </div>{editing && <RoomEditor key={editing} id={editing} initial={rooms[editing]} result={results[editing]} outdoor={outdoor} algo={tab} onClose={()=>setEditing(null)} onSave={draft=>{setRooms(prev=>saveRoomReading(prev,editing,draft,Date.now()));setEditing(null)}}/>}</div>;
